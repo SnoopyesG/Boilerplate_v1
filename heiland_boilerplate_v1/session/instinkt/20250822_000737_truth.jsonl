@@ -1,0 +1,4 @@
+{"idx": 0, "span": "echo \"Ich werde immer alles schaffen.", "rule": "EXTREM", "note": "Absolute Aussage prüfen."}
+{"idx": 1, "span": "[Geräusch] Aber vielleicht nicht heute.\"", "rule": "WIDERSPRUCH", "note": "Kontextbruch möglich."}
+{"idx": 1, "span": "[Geräusch] Aber vielleicht nicht heute.\"", "rule": "UNSCHAERFE", "note": "Unklare Modaler."}
+{"idx": 1, "span": "[Geräusch] Aber vielleicht nicht heute.\"", "rule": "FREMDSIGNAL", "note": "Evtl. Fremdquelle."}

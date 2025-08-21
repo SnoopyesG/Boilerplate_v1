@@ -1,0 +1,27 @@
+PROJECT_NAME: "Heiland_exe"
+DATA_DIR: "data"
+SESSIONS_DIR: "session"
+RECORD_MODE: "both"
+AUDIO_SOURCE_DIR: "data/audio"
+PARALLEL_STREAMS: 3
+STAGGER_SECONDS: 5
+OUTPUT_MIX: "session/mix_master.wav"
+TEXT_SOURCE_DIR: "data/text"
+CHUNK_SIZE: 600
+CHUNK_OVERLAP: 120
+INDEX_DIR: "data/index"
+FFMPEG_BIN: "ffmpeg"
+SOX_BIN: "sox"
+PYTHON_BIN: ".venv/bin/python"
+
+# config/instinkt.yaml
+cat > config/instinkt.yaml << 'YAML'
+mode: both            # memory|clarity|truth|both
+truth:
+  min_len: 5          # Sätze kürzer ignorieren
+  rules: [EXTREM, WIDERSPRUCH, NEG_NEG, UNSCHAERFE, FREMDSIGNAL]
+clarity:
+  width: 90
+summary_chars: 400
+outdir: session/instinkt
+YAML

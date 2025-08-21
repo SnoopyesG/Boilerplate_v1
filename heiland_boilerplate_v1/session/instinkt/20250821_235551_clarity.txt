@@ -1,0 +1,1 @@
+echo "Ich werde immer alles schaffen. [Geräusch] Aber nicht heute."

@@ -1,0 +1,87 @@
+set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
+PY := ". .venv/bin/activate; python"
+
+venv:
+	python3 -m venv .venv
+	. .venv/bin/activate && pip install -U pip wheel
+	. .venv/bin/activate && pip install -r requirements.txt
+
+brew:
+	brew list sox >/dev/null 2>&1 || brew install sox
+	brew list ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+
+setup: brew venv
+
+ingest:
+	{{PY}} src/ingest_audio.py
+	{{PY}} src/ingest_text.py
+	@echo "OK ingest."
+
+index:
+	{{PY}} src/chunker.py
+	{{PY}} src/embed_index.py
+
+link:
+	{{PY}} src/graph_linker.py
+
+mix name="pilot":
+	{{PY}} src/mix_builder.py --name {{name}}
+
+play:
+	bash scripts/play_sox.sh config.yaml &
+
+record:
+	bash scripts/record_ffmpeg.sh config.yaml &
+
+stop:
+	bash scripts/stop_all.sh
+
+status:
+	ps aux | egrep "sox|ffmpeg|afplay|playback.py" | egrep -v egrep || true
+
+logs:
+	ls -lah session || true
+
+menu:
+	{{PY}} src/app/cli.py
+	python -m src.instinkt.pipeline --in {{in}} --outdir session/instinkt
+
+instinkt_file file:
+	python -m src.instinkt.pipeline --in {{file}} --outdir session/instinkt
+# Record audio using ffmpeg with avfoundation on macOS
+# The script captures audio from the default input device and saves it to a file specified in the configuration.
+# Ensure you have the necessary audio drivers installed for macOS, such as Loopback, BlackHole, or BackgroundMusic, if you want to capture system audio.
+# The script uses the configuration file to determine the output file name for the recorded audio.
+# The default input device is set to ":0", which typically corresponds to the default microphone on macOS.
+# The audio is recorded		 in stereo (2 channels) at a sample rate of 48 kHz and saved in PCM format with 16-bit samples.		
+# Usage: just record_ffmpeg
+# You can specify a different configuration file by passing it as an argument, e.g: just record_ffmpeg config.yaml
+
+# Reports
+instinkt_merge indir="session/instinkt":
+	{{PY}} -m src.instinkt.instinkt_merge --indir {{indir}}
+
+clarity_report file:
+	{{PY}} -m src.instinkt.clarity_report --file {{file}}
+
+# Pipeline
+	{{PY}} -m src.instinkt.pipeline --in {{in}} --outdir session/instinkt
+
+instinkt_file file:
+	{{PY}} -m src.instinkt.pipeline --in {{file}} --outdir session/instinkt
+
+instinkt in="session/last_transcript.txt" outdir="session/instinkt" mode="both":
+	{{PY}} -m src.instinkt.pipeline --in {{in}} --outdir {{outdir}} --mode {{mode}}
+
+instinkt_full in="session/last_transcript.txt":
+	{{PY}} -m src.instinkt.pipeline --in {{in}} --outdir session/instinkt --mode both
+	{{PY}} -m src.instinkt.instinkt_merge --indir session/instinkt
+
+# Review
+instinkt_review file:
+	{{PY}} -m src.instinkt.instinkt_review --file {{file}}
+
+instinkt_review_latest:
+	file="$(ls -t session/instinkt/*_truth.jsonl | head -n1)"; \
+	echo "Review: $$file"; \
+	{{PY}} -m src.instinkt.instinkt_review --file "$$file"
